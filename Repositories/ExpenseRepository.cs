@@ -113,7 +113,24 @@ public class ExpenseRepository : IExpenseRepository
         _context.Expenses.Update(existing);
         if (expense.ExpenseTypeId == (int)ExpenseTypes.Credit && expense.CreditPayments != null)
         {
-            _context.CreditPayments.AddRangeAsync(expense.CreditPayments);
+            var existingPaymentIds = await _context.CreditPayments
+                .Where(cp => cp.ExpenseId == expense.ExpenseId)
+                .Select(cp => cp.PaymentId)
+                .ToListAsync();
+
+            foreach (var incomingPayment in expense.CreditPayments)
+            {
+                // Check if payment already exists (by primary key)
+                var exists = existingPaymentIds.Contains(incomingPayment.PaymentId);
+
+                if (!exists)
+                {
+                    // Attach correct parent foreign key
+                    incomingPayment.ExpenseId = existing.ExpenseId;
+
+                    _context.CreditPayments.Add(incomingPayment);
+                }
+            }
         }
         await _context.SaveChangesAsync();
         return existing;

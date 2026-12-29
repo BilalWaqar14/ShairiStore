@@ -49,7 +49,10 @@ namespace ShairiStore.Controllers
             {
                 UserName = model.Email,
                 Email = model.Email,
-                FullName = model.FullName
+                FullName = model.FullName,
+                PhoneNumber = model.PhoneNumber,
+                DisplayPicture = model.DisplayPicture ?? string.Empty,
+                RoleName = model.RoleName ?? string.Empty
             };
 
             var result = await _userManager.CreateAsync(user, model.Password);

@@ -10,11 +10,21 @@ namespace ShairiStore.Controllers
     public class UploadImageController : ControllerBase
     {
         private readonly string _baseUploadPath;
+        private readonly string _requestPath;
 
-        public UploadImageController()
+        public UploadImageController(IConfiguration configuration, IWebHostEnvironment environment)
         {
-            // Root folder for all images (in project directory)
-            _baseUploadPath = Path.Combine(Directory.GetCurrentDirectory(), "images");
+            _baseUploadPath = configuration["UploadStorage:BasePath"];
+            if (string.IsNullOrWhiteSpace(_baseUploadPath))
+            {
+                _baseUploadPath = Path.Combine(environment.ContentRootPath, "wwwroot", "uploads");
+            }
+
+            _requestPath = configuration["UploadStorage:RequestPath"];
+            if (string.IsNullOrWhiteSpace(_requestPath))
+            {
+                _requestPath = "/uploads";
+            }
         }
 
         /// <summary>
@@ -32,7 +42,7 @@ namespace ShairiStore.Controllers
                 return BadRequest("No file uploaded.");
 
             // Create folder if not exists
-            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", postFix);
+            var uploadsFolder = Path.Combine(_baseUploadPath, postFix);
             if (!Directory.Exists(uploadsFolder))
                 Directory.CreateDirectory(uploadsFolder);
 
@@ -45,7 +55,7 @@ namespace ShairiStore.Controllers
                 await file.File.CopyToAsync(stream);
             }
 
-            var fileUrl = $"{Request.Scheme}://{Request.Host}/uploads/{postFix}/{uniqueFileName}";
+            var fileUrl = $"{Request.Scheme}://{Request.Host}{_requestPath.TrimEnd('/')}/{postFix}/{uniqueFileName}";
 
             return Ok(new { FileName = uniqueFileName, Url = fileUrl });
         }

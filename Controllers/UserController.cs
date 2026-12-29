@@ -111,7 +111,9 @@ namespace ShairiStore.Controllers
             {
                 1,
                 2,
-                3
+                3,
+                4,
+                5
             };
 
             if (!roleArray.Contains(model.RoleId))

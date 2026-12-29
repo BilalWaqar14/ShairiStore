@@ -10,6 +10,7 @@ public class DashboardResponse
     public DashboardCard ExpenseInfo { get; set; }
     public IList<double>? PaidAmounts { get; set; }
     public IList<double>? PendingAmounts { get; set; }
+    public IList<string> Labels { get; set; }
     public IList<OrderSubCategory> SubCategories { get; set; }
     public IList<OrderInvoice>  Invoices { get; set; }
     public IList<OrderPayment> Payments { get; set; }

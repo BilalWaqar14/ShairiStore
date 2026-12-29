@@ -6,7 +6,7 @@ namespace ShairiStore.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "Admin,Manager")] // Restrict to Admin & Manager
+[Authorize(Roles = "Admin,Manager,Incoming Order Manager, Sub Admin")] // Restrict to Admin & Manager
 public class InventoryController : ControllerBase
 {
     private readonly IInventoryRepository _inventoryRepository;

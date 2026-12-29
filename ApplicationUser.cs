@@ -15,8 +15,8 @@ public class ApplicationUser : IdentityUser
     public DateTime? UpdatedAt { get; set; }
 
     //public string PhoneNumbner { get; set; }
-    public string DisplayPicture { get; set; }
-    public string RoleName { get; set; }
+    public string DisplayPicture { get; set; } = string.Empty;
+    public string RoleName { get; set; } = string.Empty;
 
     public string? RawPassword { get; set; }
 }

@@ -9,7 +9,7 @@ namespace ShairiStore.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "Admin,Manager")] // Restrict to Admin & Manager
+[Authorize(Roles = "Admin,Sub Admin")]
 public class NotificationController : ControllerBase
 {
     private readonly INotificationRepository _notificationRepository;

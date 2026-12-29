@@ -189,6 +189,9 @@ public class ConfigurationController : ControllerBase
         roles.Add(new UserRole { RoleId = 1, RoleName = "Manager" });
         roles.Add(new UserRole { RoleId = 2, RoleName = "Sub Admin" });
         roles.Add(new UserRole { RoleId = 3, RoleName = "Employee" });
+        roles.Add(new UserRole { RoleId = 4, RoleName = "Admin" });
+        roles.Add(new UserRole { RoleId = 5, RoleName = "Incoming Order Manager" });
+        roles.Add(new UserRole { RoleId = 6, RoleName = "Outgoing Order Manager" });
         return Ok(roles);
     }
 
