@@ -12,20 +12,110 @@ public class PaymentRepository : IPaymentRepository
         _context = context;
     }
 
-    public async Task<PagedResult<OrderPayment>> ListAllPaymentsAsync(int pageNumber, int pageSize)
+    public async Task<PagedResult<CombinedOrderPayment>> ListAllPaymentsAsync(int pageNumber, int pageSize)
     {
-        var totalRecords = await _context.OrderPayments.CountAsync();
-        var invoices = await _context.OrderPayments
+        var incoming = await _context.OrderPayments
                                      .Include(x=> x.PaymentMethod)
                                      .Include(x=> x.InvoiceStatus)
                                      .Include(x=> x.User)
                                      .Include(x=> x.Order)
-                                     .OrderByDescending(i => i.PaymentId)
-                                     .Skip((pageNumber - 1) * pageSize)
-                                     .Take(pageSize)
+                                     .ToListAsync();
+ 
+        var outgoing = await _context.OutgoingOrderPayments
+                                     .Include(x => x.PaymentMethod)
+                                     .Include(x => x.InvoiceStatus)
+                                     .Include(x => x.User)
+                                     .Include(x => x.Order)
                                      .ToListAsync();
 
-        return new PagedResult<OrderPayment>(invoices, totalRecords, pageNumber, pageSize);
+        var payments = incoming
+            .Select(MapIncomingPayment)
+            .Concat(outgoing.Select(MapOutgoingPayment))
+            .OrderByDescending(x => x.PaymentId)
+            .ThenByDescending(x => x.PaymentSource)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        return new PagedResult<CombinedOrderPayment>(
+            payments,
+            incoming.Count + outgoing.Count,
+            pageNumber,
+            pageSize);
+    }
+
+    private static CombinedOrderPayment MapIncomingPayment(OrderPayment payment)
+    {
+        return new CombinedOrderPayment
+        {
+            PaymentId = payment.PaymentId,
+            OrderId = payment.OrderId,
+            Order = payment.Order is null ? null : new CombinedPaymentOrder
+            {
+                OrderId = payment.Order.OrderId,
+                OrderTypeId = payment.Order.OrderTypeId,
+                SellerId = payment.Order.SellerId,
+                BrokerId = payment.Order.BrokerId,
+                OrderStatusId = payment.Order.OrderStatusId,
+                WarehouseId = payment.Order.WarehouseId,
+                OrderBy = payment.Order.OrderBy,
+                OrderName = payment.Order.OrderName,
+                OrderDate = payment.Order.OrderDate,
+                TotalAmount = payment.Order.TotalAmount,
+                OrderNotes = payment.Order.OrderNotes,
+                OrderScreenShot = payment.Order.OrderScreenShot
+            },
+            AmountPaid = payment.AmountPaid,
+            RemainingAmount = payment.RemainingAmount,
+            PaymentMethodId = payment.PaymentMethodId,
+            PaymentMethod = payment.PaymentMethod,
+            PaymentScreenshot = payment.PaymentScreenshot,
+            PaymentDate = payment.PaymentDate,
+            PaidBy = payment.PaidBy,
+            InvoiceStatusId = payment.InvoiceStatusId,
+            InvoiceStatus = payment.InvoiceStatus,
+            UpdatedBy = payment.UpdatedBy,
+            UpdatedAt = payment.UpdatedAt,
+            User = payment.User,
+            PaymentSource = "Out-going"
+        };
+    }
+
+    private static CombinedOrderPayment MapOutgoingPayment(OutgoingOrderPayment payment)
+    {
+        return new CombinedOrderPayment
+        {
+            PaymentId = payment.PaymentId,
+            OrderId = payment.OrderId,
+            Order = payment.Order is null ? null : new CombinedPaymentOrder
+            {
+                OrderId = payment.Order.OrderId,
+                OrderTypeId = payment.Order.OrderTypeId,
+                SellerId = payment.Order.SellerId,
+                OrderStatusId = payment.Order.OrderStatusId,
+                WarehouseId = payment.Order.WarehouseId,
+                OrderBy = payment.Order.OrderBy,
+                OrderName = payment.Order.OrderName,
+                CustomerName = payment.Order.CustomerName,
+                OrderDate = payment.Order.OrderDate,
+                TotalAmount = payment.Order.TotalAmount,
+                OrderNotes = payment.Order.OrderNotes,
+                OrderScreenShot = payment.Order.OrderScreenShot
+            },
+            AmountPaid = payment.AmountPaid,
+            RemainingAmount = payment.RemainingAmount,
+            PaymentMethodId = payment.PaymentMethodId,
+            PaymentMethod = payment.PaymentMethod,
+            PaymentScreenshot = payment.PaymentScreenshot,
+            PaymentDate = payment.PaymentDate,
+            PaidBy = payment.PaidBy,
+            InvoiceStatusId = payment.InvoiceStatusId,
+            InvoiceStatus = payment.InvoiceStatus,
+            UpdatedBy = payment.UpdatedBy,
+            UpdatedAt = payment.UpdatedAt,
+            User = payment.User,
+            PaymentSource = "In-coming"
+        };
     }
 
 

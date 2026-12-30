@@ -4,7 +4,7 @@ namespace ShairiStore.Repositories;
 
 public interface IPaymentRepository
 {
-    Task<PagedResult<OrderPayment>> ListAllPaymentsAsync(int pageNumber, int pageSize);
+    Task<PagedResult<CombinedOrderPayment>> ListAllPaymentsAsync(int pageNumber, int pageSize);
     Task<List<OrderPayment>> ListPaymentsAsync();
 
 }

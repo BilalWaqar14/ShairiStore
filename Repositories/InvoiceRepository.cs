@@ -12,18 +12,104 @@ public class InvoiceRepository : IInvoiceRepository
         _context = context;
     }
 
-    public async Task<PagedResult<OrderInvoice>> GetAllInvoicesAsync(int pageNumber, int pageSize)
+    public async Task<PagedResult<CombinedOrderInvoice>> GetAllInvoicesAsync(int pageNumber, int pageSize)
     {
-        var totalRecords = await _context.OrderInvoices.CountAsync();
-        var invoices = await _context.OrderInvoices
+        var incoming = await _context.OrderInvoices
                                      .Include(x=> x.Orders)
-                                     .Include(x=> x.InvoiceStatus)  
-                                     .OrderByDescending(i => i.InvoiceId)
-                                     .Skip((pageNumber - 1) * pageSize)
-                                     .Take(pageSize)
+                                     .Include(x=> x.InvoiceStatus)
+                                     .Include(x => x.User)
                                      .ToListAsync();
 
-        return new PagedResult<OrderInvoice>(invoices, totalRecords, pageNumber, pageSize);
+        var outgoing = await _context.OutgoingOrderInvoices
+                                     .Include(x => x.Orders)
+                                     .Include(x => x.InvoiceStatus)
+                                     .Include(x => x.User)
+                                     .ToListAsync();
+
+        var invoices = incoming
+            .Select(MapIncomingInvoice)
+            .Concat(outgoing.Select(MapOutgoingInvoice))
+            .OrderByDescending(x => x.InvoiceId)
+            .ThenByDescending(x => x.InvoiceSource)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        return new PagedResult<CombinedOrderInvoice>(
+            invoices,
+            incoming.Count + outgoing.Count,
+            pageNumber,
+            pageSize);
+    }
+
+    private static CombinedOrderInvoice MapIncomingInvoice(OrderInvoice invoice)
+    {
+        return new CombinedOrderInvoice
+        {
+            InvoiceId = invoice.InvoiceId,
+            OrderId = invoice.OrderId,
+            Orders = invoice.Orders is null ? null : new CombinedInvoiceOrder
+            {
+                OrderId = invoice.Orders.OrderId,
+                OrderTypeId = invoice.Orders.OrderTypeId,
+                SellerId = invoice.Orders.SellerId,
+                BrokerId = invoice.Orders.BrokerId,
+                OrderStatusId = invoice.Orders.OrderStatusId,
+                WarehouseId = invoice.Orders.WarehouseId,
+                OrderBy = invoice.Orders.OrderBy,
+                OrderName = invoice.Orders.OrderName,
+                OrderDate = invoice.Orders.OrderDate,
+                TotalAmount = invoice.Orders.TotalAmount,
+                OrderNotes = invoice.Orders.OrderNotes,
+                OrderScreenShot = invoice.Orders.OrderScreenShot
+            },
+            InvoiceAmount = invoice.InvoiceAmount,
+            PendingAmount = invoice.PendingAmount,
+            PaymentScreenshot = invoice.PaymentScreenshot,
+            InvoiceDate = invoice.InvoiceDate,
+            InvoiceBy = invoice.InvoiceBy,
+            InvoiceStatusId = invoice.InvoiceStatusId,
+            InvoiceStatus = invoice.InvoiceStatus,
+            UpdatedBy = invoice.UpdatedBy,
+            UpdatedAt = invoice.UpdatedAt,
+            User = invoice.User,
+            InvoiceSource = "Out-going"
+        };
+    }
+
+    private static CombinedOrderInvoice MapOutgoingInvoice(OutgoingOrderInvoice invoice)
+    {
+        return new CombinedOrderInvoice
+        {
+            InvoiceId = invoice.InvoiceId,
+            OrderId = invoice.OrderId,
+            Orders = invoice.Orders is null ? null : new CombinedInvoiceOrder
+            {
+                OrderId = invoice.Orders.OrderId,
+                OrderTypeId = invoice.Orders.OrderTypeId,
+                SellerId = invoice.Orders.SellerId,
+                OrderStatusId = invoice.Orders.OrderStatusId,
+                WarehouseId = invoice.Orders.WarehouseId,
+                OrderBy = invoice.Orders.OrderBy,
+                OrderName = invoice.Orders.OrderName,
+                CustomerName = invoice.Orders.CustomerName,
+                OrderDate = invoice.Orders.OrderDate,
+                TotalAmount = invoice.Orders.TotalAmount,
+                OrderNotes = invoice.Orders.OrderNotes,
+                OrderScreenShot = invoice.Orders.OrderScreenShot
+            },
+            InvoiceAmount = invoice.InvoiceAmount,
+            PendingAmount = invoice.PendingAmount,
+            PaymentScreenshot = invoice.PaymentScreenshot,
+            InvoiceDate = invoice.InvoiceDate,
+            InvoiceBy = invoice.InvoiceBy,
+            InvoiceStatusId = invoice.InvoiceStatusId,
+            InvoiceStatus = invoice.InvoiceStatus,
+            UpdatedBy = invoice.UpdatedBy,
+            UpdatedAt = invoice.UpdatedAt,
+            User = invoice.User,
+            InvoiceSource = "In-coming"
+        };
     }
 
     public async Task<OrderInvoice?> GetInvoiceByIdAsync(int invoiceId)
