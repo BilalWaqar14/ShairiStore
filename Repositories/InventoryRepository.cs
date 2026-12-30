@@ -33,7 +33,9 @@ public class InventoryRepository : IInventoryRepository
 
     public async Task<double> GetAvailableQuantitybyCategoryAsync(int subCategoryId)
     {
-        var totalRecords = await _context.inventories.Where(x => x.SubCategoryId == subCategoryId).SumAsync(y => y.AvailableQuantityKgs);
+        var totalOrdered = await _context.inventories.Where(x => x.SubCategoryId == subCategoryId && x.OrderType == (int)Order_Types.Incoming).SumAsync(y => y.AvailableQuantityKgs);
+        var totalSold = await _context.inventories.Where(x => x.SubCategoryId == subCategoryId && x.OrderType == (int)Order_Types.Outgoing).SumAsync(y => y.TotalOrderedQuantityKgs);
+        var totalRecords = totalOrdered - totalSold;
         return totalRecords;
     }
 

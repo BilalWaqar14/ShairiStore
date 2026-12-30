@@ -9,7 +9,8 @@ public enum ExportTypes
     Expenses = 5,
     Credits = 6,
     OutGoingOrders = 7,
-    OutgoingOrderDetails = 8
+    OutgoingOrderDetails = 8,
+    Inventory = 9,
 }
 
 public enum ExpenseTypes

@@ -22,14 +22,12 @@ public class ExportController : ControllerBase
     public async Task<IActionResult> Export([FromQuery] ExportTypes exportType, [FromQuery] int targetId)
     {
         var columnList = GetEntityColumns(exportType)?.Split(',').Select(c => c.Trim()).ToList();
-
         var fileBytes = await _exportService.ExportAsync(exportType, columnList, targetId);
         var fileName = $"{exportType}_Export_{DateTime.Now:yyyyMMddHHmmss}.xls";
+        return File(fileBytes, "application/vnd.ms-excel", fileName);
 
         //var pdfBytes = ExcelToPdfConverter.ConvertXlsBytesToPdf(fileBytes);
         //var fileName = $"{exportType}_Export_{DateTime.Now:yyyyMMddHHmmss}.pdf";
-
-        return File(fileBytes, "application/vnd.ms-excel", fileName);
     }
 
     private static string? GetEntityColumns(ExportTypes type)

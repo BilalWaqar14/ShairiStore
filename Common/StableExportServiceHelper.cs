@@ -109,6 +109,11 @@ public static class StableExportServiceHelper
                     currentRow = WriteSingleObjectAsRow(worksheet, item, $"Total Expenses", currentRow, currentRow == 1 ? titleRequired : !titleRequired, columns);
                     currentRow--;
                 }
+                else if (exportTypes == ExportTypes.Inventory)
+                {
+                    currentRow = WriteSingleObjectAsRow(worksheet, item, "Inventory", currentRow, currentRow == 1 ? titleRequired : !titleRequired, columns);
+                    currentRow--;
+                }
                 else
                 {
 

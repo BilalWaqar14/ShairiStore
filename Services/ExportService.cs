@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using ShairiStore.Common;
 using ShairiStore.Enums;
+using ShairiStore.Models;
 
 namespace ShairiStore.Services;
 
@@ -70,6 +71,37 @@ public class ExportService : IExportService
                 .ToListAsync(),
 
             ExportTypes.OutgoingOrderDetails => await GetOutgoingOrderDetails(targetId),
+            ExportTypes.Inventory => await _dbContext.inventories
+                .Where(x => x.OrderSubCategory != null &&
+                            x.OrderSubCategory.Category != null)
+                .GroupBy(x => new
+                {
+                    x.SubCategoryId,
+                    x.OrderSubCategory!.SubCategoryName,
+                    x.OrderSubCategory.Category!.CategoryName
+                })
+                .Select(x => new InventoryExportRow
+                {
+                    CategoryName = x.Key.CategoryName,
+                    SubCategoryName = x.Key.SubCategoryName,
+                    TotalKgs = x
+                        .Where(y => y.OrderType == (int)Order_Types.Incoming)
+                        .Sum(y => y.AvailableQuantityKgs),
+                    SoldKgs = x
+                        .Where(y => y.OrderType == (int)Order_Types.Outgoing)
+                        .Sum(y => y.TotalOrderedQuantityKgs)
+                })
+                .Select(x => new InventoryExportRow
+                {
+                    CategoryName = x.CategoryName,
+                    SubCategoryName = x.SubCategoryName,
+                    TotalKgs = x.TotalKgs,
+                    SoldKgs = x.SoldKgs,
+                    AvailableKgs = x.TotalKgs - x.SoldKgs
+                })
+                .OrderBy(x => x.CategoryName)
+                .ThenBy(x => x.SubCategoryName)
+                .ToListAsync(),
             _ => throw new ArgumentOutOfRangeException(nameof(exportType))
         };
 
