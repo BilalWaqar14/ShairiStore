@@ -71,7 +71,7 @@ namespace ShairiStore.Controllers
             {
                 content = $"Account has been updated succesfully for user: {user?.FullName} OLD Role: {existingRole[0]} New Role: {updatedRole[0]} at: {DateTime.Now}.";
             }
-            var notificationRequest = MapNotificationPayload(title: "User Account Updated", content: content, redirectURL: $"/user", notificationBy: user.Id, notificationFor: user.Id, notificationType: 2, DateTime.Now, "User");
+            var notificationRequest = MapNotificationPayload(title: "User Account Updated", content: content, redirectURL: $"/update-user/{id}", notificationBy: user.Id, notificationFor: user.Id, notificationType: 2, DateTime.Now, "User");
             var notification = await _notificationRepository.CreateNotificationAsync(notificationRequest);
             if (updatedUser == null) return BadRequest(new { message = "Failed to update user" });
 
@@ -113,7 +113,8 @@ namespace ShairiStore.Controllers
                 2,
                 3,
                 4,
-                5
+                5,
+                6
             };
 
             if (!roleArray.Contains(model.RoleId))
@@ -155,7 +156,7 @@ namespace ShairiStore.Controllers
                 var roles = await _userManager.GetRolesAsync(user);
                 var token = await _tokenService.CreateTokenAsync(user, roles);
 
-                var notificationRequest = MapNotificationPayload(title: "User Account Created", content: $"Account has been created succesfully for user: {user?.FullName} with Role: {roles[0]} at: {DateTime.Now}.", redirectURL: $"/user", notificationBy: user.Id, notificationFor: user.Id, notificationType: 1, DateTime.Now, "User");
+                var notificationRequest = MapNotificationPayload(title: "User Account Created", content: $"Account has been created succesfully for user: {user?.FullName} with Role: {roles[0]} at: {DateTime.Now}.", redirectURL: $"/update-user/{user.Id}", notificationBy: user.Id, notificationFor: user.Id, notificationType: 1, DateTime.Now, "User");
                 var notification = await _notificationRepository.CreateNotificationAsync(notificationRequest);
 
                 return Ok( new {success = "User created successfully"});
